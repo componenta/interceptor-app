@@ -5,36 +5,25 @@ use Componenta\Config\ConfigFactory;
 use Componenta\Config\Environment;
 use Componenta\Detector\DetectorInterface;
 use Componenta\Detector\MimeMapInterface;
+use Componenta\Detector\MimeTypeDetectorInterface;
 use Componenta\DI\ContainerFactory;
 use Componenta\Http\ResponderConfigProvider;
+use Componenta\Mime\MimeType;
+use Psr\Http\Message\StreamInterface;
 
-it('keeps detector services provided by the responder available with Config 3', function (): void {
+it('keeps detector services provided by the responder available from configuration', function (): void {
     $composition = (new ConfigFactory())->create(new Environment([]), new ResponderConfigProvider());
     $container = (new ContainerFactory())->create($composition->config, $composition->dependencies);
     expect($container->get(DetectorInterface::class))->toBeInstanceOf(DetectorInterface::class)
+        ->and($container->get(MimeTypeDetectorInterface::class))->toBeInstanceOf(MimeTypeDetectorInterface::class)
         ->and($container->get(MimeMapInterface::class))->toBeInstanceOf(MimeMapInterface::class);
 });
 
-final class ApplicationMimeDetector implements \Componenta\Detector\DetectorInterface
+final class ApplicationMimeDetector implements MimeTypeDetectorInterface
 {
-    public function detectMimeType(string|\Psr\Http\Message\StreamInterface $content, bool $asObject = false): string|\Componenta\Detector\MimeType|null
+    public function detectMimeType(string|StreamInterface $content): ?MimeType
     {
-        return $asObject ? new \Componenta\Detector\MimeType('application/x-custom') : 'application/x-custom';
-    }
-
-    public function detectFileMimeType(string $filename, bool $asObject = false): string|\Componenta\Detector\MimeType|null
-    {
-        throw new LogicException('This detector only supports content detection.');
-    }
-
-    public function detectExtension(string|\Psr\Http\Message\StreamInterface $content, bool $asObject = false): string|\Componenta\Detector\Ext|null
-    {
-        throw new LogicException('This detector only supports content detection.');
-    }
-
-    public function detectFileExtension(string $filename, bool $asObject = false): string|\Componenta\Detector\Ext|null
-    {
-        throw new LogicException('This detector only supports content detection.');
+        return new MimeType('application/x-custom');
     }
 }
 
@@ -53,7 +42,7 @@ it('uses application MIME services when creating responses through the provider'
             ],
             \Componenta\Config\ConfigKey::ALIASES => [
                 MimeMapInterface::class => 'application.mime_map',
-                DetectorInterface::class => 'application.detector',
+                MimeTypeDetectorInterface::class => 'application.detector',
             ],
         ]],
     );
