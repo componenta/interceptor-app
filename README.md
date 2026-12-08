@@ -51,7 +51,7 @@ composer --working-dir=integration test
 
 The package tests compose the actual Config 4 / DI 6 / Interceptor 4 providers and
 verify fresh attributes, late autoloading, ignored legacy maps and application
-build behavior without interceptor discovery. The optional integration suite
-exercises Symfony Serializer, PSR-7 responses and pagination. Its sibling package
-checkouts must match the target versions in `integration/composer.json`; the
-version map does not imply that those releases have already been published.
+build behavior without interceptor discovery. The integration suite
+exercises Symfony Serializer, PSR-7 responses and pagination. Composer uses the
+current checkout for Interceptor App and stable Packagist releases for the
+other packages in `integration/composer.json`.

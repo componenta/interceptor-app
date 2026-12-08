@@ -3,9 +3,9 @@ parameters:
     treatPhpDocTypesAsCertain: false
     tmpDir: .phpstan.cache
     paths:
-        - ../../interceptor/src
+        - vendor/componenta/interceptor/src
         - ../src
-        - ../../http-respond-interceptor/src
-        - ../../http-paginate-interceptor/src
-        - ../../serialize-interceptor/src
-        - ../../http-responder/src/ResponderConfigProvider.php
+        - vendor/componenta/http-respond-interceptor/src
+        - vendor/componenta/http-paginate-interceptor/src
+        - vendor/componenta/serialize-interceptor/src
+        - vendor/componenta/http-responder/src/ResponderConfigProvider.php

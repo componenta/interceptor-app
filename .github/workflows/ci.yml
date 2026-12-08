@@ -2,18 +2,70 @@ name: Unified build integration
 
 on:
   push:
+    branches-ignore:
+      - release/stable-interceptor-stack-2026-12-08
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
 
-concurrency:
-  group: unified-build-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   integration:
-    uses: componenta/skeleton/.github/workflows/build-integration.yml@refactor/unified-application-build-2026-11-27
-    with:
-      repository: ${{ github.repository }}
-      revision: ${{ github.sha }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - php: '8.5.13'
+            dependencies: lowest
+          - php: '8.5'
+            dependencies: highest
+    defaults:
+      run:
+        working-directory: integration
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: ctype, curl, dom, fileinfo, mbstring, pdo_sqlite, xml, xmlreader, xmlwriter
+          coverage: none
+          tools: composer:v2
+      - run: composer validate --strict
+      - if: matrix.dependencies == 'lowest'
+        run: composer update --no-interaction --prefer-dist --prefer-lowest --prefer-stable --no-progress
+      - if: matrix.dependencies == 'highest'
+        run: composer update --no-interaction --prefer-dist --no-progress
+      - name: Verify the stable dependency lock
+        shell: bash
+        run: |
+          php -r '
+              $lock = json_decode(file_get_contents("composer.lock"), true, flags: JSON_THROW_ON_ERROR);
+              if (($lock["minimum-stability"] ?? null) !== "stable" || !empty($lock["stability-flags"]) || !empty($lock["aliases"])) {
+                  throw new RuntimeException("Expected a stable, unaliased dependency lock.");
+              }
+              foreach (array_merge($lock["packages"], $lock["packages-dev"]) as $package) {
+                  if ($package["name"] === "componenta/interceptor-app") {
+                      $dist = $package["dist"] ?? [];
+                      if (($dist["type"] ?? null) !== "path" || realpath($dist["url"] ?? "") !== realpath("..")) {
+                          throw new RuntimeException("Expected the Interceptor App checkout under test.");
+                      }
+                      continue;
+                  }
+                  if (str_starts_with($package["name"], "componenta/")) {
+                      $dist = $package["dist"] ?? [];
+                      if (($dist["type"] ?? null) !== "zip" || !str_starts_with($dist["url"] ?? "", "https://api.github.com/repos/componenta/")
+                          || preg_match("/^v?[0-9]+(?:[.][0-9]+){1,3}$/D", $package["version"]) !== 1) {
+                          throw new RuntimeException("Expected a stable GitHub ZIP for " . $package["name"]);
+                      }
+                      echo $package["name"], " ", $package["version"], " ", $dist["reference"], PHP_EOL;
+                  }
+              }
+          '
+      - run: composer audit --locked
+      - run: composer check-platform-reqs
+      - run: composer test
+      - run: composer analyse

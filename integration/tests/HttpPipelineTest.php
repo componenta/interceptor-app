@@ -139,9 +139,21 @@ it('preserves the native HTTP pipeline without building interceptor metadata', f
     }
 });
 
-it('loads the modified Componenta packages from the local packages directory', function (): void {
-    foreach (['interceptor', 'interceptor-app', 'serialize-interceptor', 'http-respond-interceptor', 'http-paginate-interceptor', 'http-responder', 'di', 'config', 'app'] as $package) {
-        expect(realpath(\Composer\InstalledVersions::getInstallPath('componenta/' . $package)))
-            ->toBe(realpath(dirname(__DIR__, 3) . '/' . $package));
+it('loads the checkout and installs the interceptor dependencies from release archives', function (): void {
+    expect(realpath(\Composer\InstalledVersions::getInstallPath('componenta/interceptor-app')))
+        ->toBe(realpath(dirname(__DIR__, 2)));
+
+    $installed = json_decode(
+        file_get_contents(dirname(__DIR__) . '/vendor/composer/installed.json'),
+        true,
+        flags: JSON_THROW_ON_ERROR,
+    );
+    $packages = array_column($installed['packages'], null, 'name');
+
+    foreach (['interceptor', 'serialize-interceptor', 'http-respond-interceptor', 'http-paginate-interceptor', 'http-pagination', 'http-responder', 'di', 'config', 'app'] as $package) {
+        $package = $packages['componenta/' . $package];
+        expect($package['installation-source'])->toBe('dist')
+            ->and($package['dist']['type'])->toBe('zip')
+            ->and($package['version'])->toMatch('/^v?\d+\.\d+\.\d+$/D');
     }
 });
