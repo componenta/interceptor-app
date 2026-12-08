@@ -41,7 +41,7 @@
     "require-dev": {
         "pestphp/pest": "^4.0",
         "nyholm/psr7": "^1.8.3",
-        "phpstan/phpstan": "^2.1"
+        "phpstan/phpstan": "^2.4"
     },
     "minimum-stability": "stable",
     "prefer-stable": true,
