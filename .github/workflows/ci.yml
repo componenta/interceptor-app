@@ -2,8 +2,7 @@ name: Unified build integration
 
 on:
   push:
-    branches-ignore:
-      - release/stable-interceptor-stack-2026-12-08
+    branches: ['**']
   pull_request:
   workflow_call:
 
