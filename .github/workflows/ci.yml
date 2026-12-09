@@ -40,12 +40,12 @@ jobs:
           mkdir "$integration_root/vendor"
           ln -s "$PWD/tests" "$integration_root/tests"
           ln -s "$integration_root/vendor" vendor
-          printf 'COMPOSER_VENDOR_DIR=%s\n' "$integration_root/vendor" >> "$GITHUB_ENV"
+          printf 'INTERCEPTOR_APP_VENDOR_DIR=%s\n' "$integration_root/vendor" >> "$GITHUB_ENV"
       - run: composer validate --strict
       - if: matrix.dependencies == 'lowest'
-        run: composer update --no-interaction --prefer-dist --prefer-lowest --prefer-stable --no-progress
+        run: COMPOSER_VENDOR_DIR="$INTERCEPTOR_APP_VENDOR_DIR" composer update --no-interaction --prefer-dist --prefer-lowest --prefer-stable --no-progress
       - if: matrix.dependencies == 'highest'
-        run: composer update --no-interaction --prefer-dist --no-progress
+        run: COMPOSER_VENDOR_DIR="$INTERCEPTOR_APP_VENDOR_DIR" composer update --no-interaction --prefer-dist --no-progress
       - name: Verify the stable dependency lock
         shell: bash
         run: |
